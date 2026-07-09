@@ -1,4 +1,4 @@
-# GTFS Route Planner
+# GTFS Route Planner: Dijkstra, A* & Tabu Search
 
 This project implements a transit route planning system based on GTFS data from Koleje Dolnośląskie. It loads schedule files from the `data/` directory, builds a time-aware graph of connections, and applies multiple search strategies to find optimal routes.
 
