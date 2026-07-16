@@ -30,30 +30,32 @@ def heuristic(stop_id: str, end_stop_id: str, stops: dict[str, Stop]) -> int:
 
 def astar_time(graph: dict[str, list[GraphEdge]], start_stop_id: str, end_stop_id: str, start_time: int, stops: dict[str, Stop]) -> list[GraphEdge]:
     counter = 0
-    
-    queue = [(start_time + heuristic(start_stop_id, end_stop_id, stops), counter, start_time, start_stop_id, [])]
-    best_time = {start_stop_id: start_time}
+
+    queue = [(start_time + heuristic(start_stop_id, end_stop_id, stops), 0, counter, start_time, start_stop_id, '', [])]
+    best_time = {start_stop_id: (start_time, 0)}
+
     while queue:
-        _, _, current_time, current_stop, path = heapq.heappop(queue)
-        
+        _, current_transfers, _, current_time, current_stop, current_trip, path = heapq.heappop(queue)
+
         if current_stop == end_stop_id:
             return path
-        
-        if current_time > best_time.get(current_stop, float('inf')):
+
+        if (current_time, current_transfers) > best_time.get(current_stop, (float('inf'), float('inf'))):
             continue
-        
+
         for edge in graph.get(current_stop, []):
             if edge.departure_time < current_time:
-                continue  
-            
+                continue
+
             new_time = edge.arrival_time
-            
-            if new_time < best_time.get(edge.end_stop_id, float('inf')):
-                best_time[edge.end_stop_id] = new_time
+            new_transfers = current_transfers + (1 if current_trip and current_trip != edge.trip_id else 0)
+
+            if (new_time, new_transfers) < best_time.get(edge.end_stop_id, (float('inf'), float('inf'))):
+                best_time[edge.end_stop_id] = (new_time, new_transfers)
                 counter += 1
-                heapq.heappush(queue, (new_time + heuristic(edge.end_stop_id, end_stop_id, stops), counter, new_time, edge.end_stop_id, path + [edge]))
-    
-    return []             
+                heapq.heappush(queue, (new_time + heuristic(edge.end_stop_id, end_stop_id, stops), new_transfers, counter, new_time, edge.end_stop_id, edge.trip_id, path + [edge]))
+
+    return []           
 
 def build_trips_arriving(graph: dict[str, list[GraphEdge]]) -> dict[str, set[str]]:
     trips_arriving = {}
