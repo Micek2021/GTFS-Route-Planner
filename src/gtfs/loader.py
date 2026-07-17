@@ -112,3 +112,20 @@ def load_all(data_dir: Path):
         load_calendars(data_dir / 'calendar.txt'),
         load_calendar_dates(data_dir / 'calendar_dates.txt')
     )
+
+def load_stops_without_parent(data_dir: Path) -> dict[str, Stop]:
+    stops = {}
+    with open(data_dir / 'stops.txt', 'r', encoding='utf-8') as file:
+        for row in csv.DictReader(file):
+            stop = Stop(
+                stop_id=row['stop_id'],
+                stop_name=row['stop_name'],
+                stop_lat=float(row['stop_lat']),
+                stop_lon=float(row['stop_lon']),
+                location_type=int(row['location_type']),
+                parent_station=row.get('parent_station') or None,
+                platform_code=row.get('platform_code') or None
+            )
+            if stop.parent_station is None:
+                stops[stop.stop_id] = stop
+    return stops  
