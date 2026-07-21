@@ -1,4 +1,4 @@
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, render_template
 from gtfs.graph_builder import build_graph, edges_to_adjacency_list
 from gtfs.loader import load_stops_without_parent, load_all
 from algorithms.astar import astar_time
@@ -77,6 +77,10 @@ def get_route():
         "end_stop_id": end_stop_id,
         "start_time": start_time_str
     })
+    
+@app.route('/')
+def index():
+    return render_template('index.html')
 
 if __name__ == '__main__':
     app.run(debug=True, port=5051)

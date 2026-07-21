@@ -1,0 +1,30 @@
+<html lang="pl">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Trasy Kolei Dolnośląskich</title>
+
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    </head>
+
+    <body>
+        <header id="naglowek">
+            <h1>Trasy Kolei Dolnośląskich</h1>
+            <form id="formularz-trasy">
+                <input type="text" id="stacja-start" list="lista-stacji" placeholder="Stacja początkowa" required>
+                <input type="text" id="stacja-koniec" list="lista-stacji" placeholder="Stacja końcowa" required>
+                <datalist id="lista-stacji"></datalist>
+                <input type="datetime-local" id="czas-podrozy" required>
+                <button type="submit">Szukaj</button>
+            </form>
+        </header>
+
+        <div id="mapa"></div>
+        <div id="wynik-trasy"></div>
+
+        <script src="{{ url_for('static', filename='script.js') }}"></script>
+    </body>
+</html>
