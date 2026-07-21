@@ -1,229 +1,229 @@
-// --- Inicjalizacja mapy, wycentrowanej na Wrocławiu ---
+// --- Map initialization centered on Wrocław ---
 
-const mapa = L.map('mapa').setView([51.1079, 17.0385], 9);
+const map = L.map('map').setView([51.1079, 17.0385], 9);
 
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '© OpenStreetMap contributors'
-}).addTo(mapa);
+}).addTo(map);
 
-// --- Dane stacji: lookup po nazwie i po id ---
+// --- Station data: lookup by name and by ID ---
 
-let stacjeByNazwa = {};  
-let stacjeById = {};
-let warstwaPrzystankowTrasy = L.layerGroup().addTo(mapa);
+let stationsByName = {};
+let stationsById = {};
+let routeStopsLayer = L.layerGroup().addTo(map);
 
-async function zaladujStacje() {
-    const odpowiedz = await fetch('/api/stops');
-    const stacje = await odpowiedz.json();
+async function loadStations() {
+    const response = await fetch('/api/stops');
+    const stations = await response.json();
 
-    const datalist = document.getElementById('lista-stacji');
+    const datalist = document.getElementById('station-list');
 
-    stacje.forEach(stacja => {
-        stacjeByNazwa[stacja.nazwa] = stacja;
-        stacjeById[stacja.id] = stacja;
+    stations.forEach(station => {
+        stationsByName[station.name] = station;
+        stationsById[station.id] = station;
 
-        const opcja = document.createElement('option');
-        opcja.value = stacja.nazwa;
-        datalist.appendChild(opcja);
+        const option = document.createElement('option');
+        option.value = station.name;
+        datalist.appendChild(option);
     });
 }
 
-zaladujStacje();
+loadStations();
 
-// --- Prewypełnienie pola data+godzina aktualnym czasem ---
+// --- Pre-fill the date and time field with the current time ---
 
-function ustawTerazniejszyCzas() {
-    const teraz = new Date();
-    teraz.setMinutes(teraz.getMinutes() - teraz.getTimezoneOffset());
-    document.getElementById('czas-podrozy').value = teraz.toISOString().slice(0, 16);
+function setCurrentTime() {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    document.getElementById('travel-time').value = now.toISOString().slice(0, 16);
 }
 
-ustawTerazniejszyCzas();
+setCurrentTime();
 
-// --- Rysowanie trasy na mapie ---
+// --- Draw the route on the map ---
 
-let aktualnaTrasa = null; 
+let currentRoute = null;
 
-function narysujTrase(odcinki) {
-    if (aktualnaTrasa) {
-        mapa.removeLayer(aktualnaTrasa);
+function drawRoute(segments) {
+    if (currentRoute) {
+        map.removeLayer(currentRoute);
     }
 
-    const punkty = [];
-    odcinki.forEach(odcinek => {
-        const start = stacjeById[odcinek.start_stop_id];
-        const koniec = stacjeById[odcinek.end_stop_id];
-        if (start) punkty.push([start.lat, start.lon]);
-        if (koniec) punkty.push([koniec.lat, koniec.lon]);
+    const points = [];
+    segments.forEach(segment => {
+        const start = stationsById[segment.start_stop_id];
+        const end = stationsById[segment.end_stop_id];
+        if (start) points.push([start.lat, start.lon]);
+        if (end) points.push([end.lat, end.lon]);
     });
 
-    aktualnaTrasa = L.polyline(punkty, { color: '#1a3c6e', weight: 4 }).addTo(mapa);
-    mapa.fitBounds(aktualnaTrasa.getBounds());
+    currentRoute = L.polyline(points, { color: '#1a3c6e', weight: 4 }).addTo(map);
+    map.fitBounds(currentRoute.getBounds());
 }
 
-function pokazPrzystankiTrasy(odcinki) {
-    warstwaPrzystankowTrasy.clearLayers();
+function showRouteStops(segments) {
+    routeStopsLayer.clearLayers();
 
-    if (!odcinki.length) {
+    if (!segments.length) {
         return;
     }
 
-    const pierwszyOdcinek = odcinki[0];
-    const ostatniOdcinek = odcinki[odcinki.length - 1];
-    const start = stacjeById[pierwszyOdcinek.start_stop_id];
-    const koniec = stacjeById[ostatniOdcinek.end_stop_id];
+    const firstSegment = segments[0];
+    const lastSegment = segments[segments.length - 1];
+    const start = stationsById[firstSegment.start_stop_id];
+    const end = stationsById[lastSegment.end_stop_id];
 
     if (start) {
         L.marker([start.lat, start.lon])
-            .addTo(warstwaPrzystankowTrasy)
-            .bindPopup(`Start: ${start.nazwa}`);
+            .addTo(routeStopsLayer)
+            .bindPopup(`Start: ${start.name}`);
     }
 
-    if (koniec) {
-        L.marker([koniec.lat, koniec.lon])
-            .addTo(warstwaPrzystankowTrasy)
-            .bindPopup(`Koniec: ${koniec.nazwa}`);
+    if (end) {
+        L.marker([end.lat, end.lon])
+            .addTo(routeStopsLayer)
+            .bindPopup(`End: ${end.name}`);
     }
 }
 
-// --- Wyświetlanie listy odcinków ---
+// --- Render the segment list ---
 
-function convertTime(minuty) {
-    const h = Math.floor(minuty / 60);
-    const m = minuty % 60;
-    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+function convertTime(minutes) {
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
 }
 
-function zgrupujSegmentyTrasy(odcinki) {
-    if (!odcinki.length) {
+function groupRouteSegments(segments) {
+    if (!segments.length) {
         return [];
     }
 
-    const segmenty = [];
-    let aktualnySegment = null;
+    const groupedSegments = [];
+    let currentSegment = null;
 
-    odcinki.forEach(odcinek => {
-        if (!aktualnySegment || aktualnySegment.tripId !== odcinek.trip_id) {
-            aktualnySegment = {
-                tripId: odcinek.trip_id,
-                routeName: odcinek.route_name || odcinek.trip_id,
-                startStopId: odcinek.start_stop_id,
-                endStopId: odcinek.end_stop_id,
-                departureTime: odcinek.departure_time,
-                arrivalTime: odcinek.arrival_time,
-                odcinki: []
+    segments.forEach(segment => {
+        if (!currentSegment || currentSegment.tripId !== segment.trip_id) {
+            currentSegment = {
+                tripId: segment.trip_id,
+                routeName: segment.route_name || segment.trip_id,
+                startStopId: segment.start_stop_id,
+                endStopId: segment.end_stop_id,
+                departureTime: segment.departure_time,
+                arrivalTime: segment.arrival_time,
+                segments: []
             };
-            segmenty.push(aktualnySegment);
+            groupedSegments.push(currentSegment);
         } else {
-            aktualnySegment.endStopId = odcinek.end_stop_id;
-            aktualnySegment.arrivalTime = odcinek.arrival_time;
+            currentSegment.endStopId = segment.end_stop_id;
+            currentSegment.arrivalTime = segment.arrival_time;
         }
 
-        aktualnySegment.odcinki.push(odcinek);
+        currentSegment.segments.push(segment);
     });
 
-    return segmenty;
+    return groupedSegments;
 }
 
-function pokazWynik(dane, czasWyszukiwania) {
-    const panel = document.getElementById('wynik-trasy');
+function showResult(data, searchTime) {
+    const panel = document.getElementById('route-result');
     panel.innerHTML = '';
     panel.style.display = 'block';
 
     try {
-        const czas = czasWyszukiwania ? new Date(czasWyszukiwania) : new Date();
-        const y = czas.getFullYear();
-        const m = String(czas.getMonth() + 1).padStart(2, '0');
-        const d = String(czas.getDate()).padStart(2, '0');
-        const hh = String(czas.getHours()).padStart(2, '0');
-        const mm = String(czas.getMinutes()).padStart(2, '0');
-        const naglowek = document.createElement('div');
-        naglowek.className = 'wynik-data';
-        naglowek.textContent = `Wynik dla: ${y}-${m}-${d} ${hh}:${mm}`;
-        panel.appendChild(naglowek);
+        const time = searchTime ? new Date(searchTime) : new Date();
+        const year = time.getFullYear();
+        const month = String(time.getMonth() + 1).padStart(2, '0');
+        const day = String(time.getDate()).padStart(2, '0');
+        const hours = String(time.getHours()).padStart(2, '0');
+        const minutes = String(time.getMinutes()).padStart(2, '0');
+        const header = document.createElement('div');
+        header.className = 'result-date';
+        header.textContent = `Result for: ${year}-${month}-${day} ${hours}:${minutes}`;
+        panel.appendChild(header);
     } catch (e) {
-        console.error('Błąd parsowania czasu:', e);
+        console.error('Failed to parse time:', e);
     }
 
-    if (dane.error) {
-        panel.innerHTML += `<div class="blad">${dane.error}</div>`;
+    if (data.error) {
+        panel.innerHTML += `<div class="error">${data.error}</div>`;
         return;
     }
 
-    const segmenty = zgrupujSegmentyTrasy(dane.route);
+    const groupedSegments = groupRouteSegments(data.route);
 
-    segmenty.forEach(segment => {
-        const nazwaStart = stacjeById[segment.startStopId]?.nazwa || segment.startStopId;
-        const nazwaKoniec = stacjeById[segment.endStopId]?.nazwa || segment.endStopId;
+    groupedSegments.forEach(segment => {
+        const startName = stationsById[segment.startStopId]?.name || segment.startStopId;
+        const endName = stationsById[segment.endStopId]?.name || segment.endStopId;
 
         const div = document.createElement('div');
-        div.className = 'odcinek';
+        div.className = 'segment';
         div.innerHTML = `
-            <div class="odcinek-trasa odcinek-trasa-glowna">${segment.routeName} ${nazwaStart} → ${nazwaKoniec}</div>
-            <div class="odcinek-czas">${convertTime(segment.departureTime)} - ${convertTime(segment.arrivalTime)}</div>
-            <div class="odcinek-szczegoly"></div>
+            <div class="segment-route segment-route-main">${segment.routeName} ${startName} → ${endName}</div>
+            <div class="segment-time">${convertTime(segment.departureTime)} - ${convertTime(segment.arrivalTime)}</div>
+            <div class="segment-details"></div>
         `;
 
-        const szczegoly = div.querySelector('.odcinek-szczegoly');
-        segment.odcinki.forEach(odcinek => {
-            const szczegolStart = stacjeById[odcinek.start_stop_id]?.nazwa || odcinek.start_stop_id;
-            const szczegolKoniec = stacjeById[odcinek.end_stop_id]?.nazwa || odcinek.end_stop_id;
-            const wiersz = document.createElement('div');
-            wiersz.className = 'odcinek-maly';
-            wiersz.innerHTML = `
-                <div class="odcinek-maly-trasa">${szczegolStart} → ${szczegolKoniec}</div>
-                <div class="odcinek-maly-czas">${convertTime(odcinek.departure_time)} - ${convertTime(odcinek.arrival_time)}</div>
+        const details = div.querySelector('.segment-details');
+        segment.segments.forEach(segmentItem => {
+            const detailStart = stationsById[segmentItem.start_stop_id]?.name || segmentItem.start_stop_id;
+            const detailEnd = stationsById[segmentItem.end_stop_id]?.name || segmentItem.end_stop_id;
+            const row = document.createElement('div');
+            row.className = 'segment-item';
+            row.innerHTML = `
+                <div class="segment-item-route">${detailStart} → ${detailEnd}</div>
+                <div class="segment-item-time">${convertTime(segmentItem.departure_time)} - ${convertTime(segmentItem.arrival_time)}</div>
             `;
-            szczegoly.appendChild(wiersz);
+            details.appendChild(row);
         });
 
         div.addEventListener('click', () => {
-            div.classList.toggle('rozwiniety');
+            div.classList.toggle('expanded');
         });
 
         panel.appendChild(div);
     });
 }
 
-// --- Obsługa wysyłki formularza ---
+// --- Form submission handler ---
 
-document.getElementById('formularz-trasy').addEventListener('submit', async (event) => {
+document.getElementById('route-form').addEventListener('submit', async (event) => {
     event.preventDefault();
 
-    const nazwaStart = document.getElementById('stacja-start').value;
-    const nazwaKoniec = document.getElementById('stacja-koniec').value;
-    const czasWartosc = document.getElementById('czas-podrozy').value; 
-    
-    const stacjaStart = stacjeByNazwa[nazwaStart];
-    const stacjaKoniec = stacjeByNazwa[nazwaKoniec];
+    const startName = document.getElementById('start-station').value;
+    const endName = document.getElementById('end-station').value;
+    const timeValue = document.getElementById('travel-time').value;
 
-    if (!stacjaStart || !stacjaKoniec) {
-        alert('Wybierz stacje z podpowiedzi listy.');
+    const startStation = stationsByName[startName];
+    const endStation = stationsByName[endName];
+
+    if (!startStation || !endStation) {
+        alert('Please choose stations from the suggestion list.');
         return;
     }
 
-    const [dataCzesc, godzinaCzesc] = czasWartosc.split('T');
-    const dateFormatted = dataCzesc.replace(/-/g, '');
+    const [datePart, timePart] = timeValue.split('T');
+    const dateFormatted = datePart.replace(/-/g, '');
 
-    warstwaPrzystankowTrasy.clearLayers();
+    routeStopsLayer.clearLayers();
 
-    const odpowiedz = await fetch('/api/route', {
+    const response = await fetch('/api/route', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-            start_stop_id: stacjaStart.id,
-            end_stop_id: stacjaKoniec.id,
-            start_time: godzinaCzesc,
+            start_stop_id: startStation.id,
+            end_stop_id: endStation.id,
+            start_time: timePart,
             date: dateFormatted
         })
     });
 
-    const dane = await odpowiedz.json();
+    const data = await response.json();
 
-    pokazWynik(dane, czasWartosc);
+    showResult(data, timeValue);
 
-    if (dane.route) {
-        narysujTrase(dane.route);
-        pokazPrzystankiTrasy(dane.route);
+    if (data.route) {
+        drawRoute(data.route);
+        showRouteStops(data.route);
     }
 });

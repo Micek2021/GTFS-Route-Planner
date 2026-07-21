@@ -2,9 +2,6 @@ from dataclasses import dataclass
 
 # GTFS Models
 
-#standardowe przystanek początkowy, przystanek końcowy, nazwa wykorzystanej linii, czar rozpoczęcia, czas zakończenia
-#błędów wartość minimalizowanego kryterium i czas potrzebny do obliczenia najkrótszej ścieżki
-#klasy zostały ograniczone do atrybutów potrzebnych do wykonania zadania
 @dataclass        
 class Route:
     route_id: str 

@@ -1,8 +1,8 @@
-<html lang="pl">
+<html lang="en">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Trasy Kolei Dolnośląskich</title>
+        <title>Lower Silesian Rail Routes</title>
 
         <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
         <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -11,19 +11,19 @@
     </head>
 
     <body>
-        <header id="naglowek">
-            <h1>Trasy Kolei Dolnośląskich</h1>
-            <form id="formularz-trasy">
-                <input type="text" id="stacja-start" list="lista-stacji" placeholder="Stacja początkowa" required>
-                <input type="text" id="stacja-koniec" list="lista-stacji" placeholder="Stacja końcowa" required>
-                <datalist id="lista-stacji"></datalist>
-                <input type="datetime-local" id="czas-podrozy" required>
-                <button type="submit">Szukaj</button>
+        <header id="header">
+            <h1>Lower Silesian Rail Routes</h1>
+            <form id="route-form">
+                <input type="text" id="start-station" list="station-list" placeholder="Start station" required>
+                <input type="text" id="end-station" list="station-list" placeholder="End station" required>
+                <datalist id="station-list"></datalist>
+                <input type="datetime-local" id="travel-time" required>
+                <button type="submit">Search</button>
             </form>
         </header>
 
-        <div id="mapa"></div>
-        <div id="wynik-trasy"></div>
+        <div id="map"></div>
+        <div id="route-result"></div>
 
         <script src="{{ url_for('static', filename='script.js') }}"></script>
     </body>

@@ -15,7 +15,7 @@ routes, stops, trips, stop_times, calendars, calendar_dates = load_all(data_dir)
 @app.route('/api/stops', methods=['GET'])
 def get_stops():
     return jsonify([
-        {"id": stop.stop_id, "nazwa": stop.stop_name, "lat": stop.stop_lat, "lon": stop.stop_lon}
+        {"id": stop.stop_id, "name": stop.stop_name, "lat": stop.stop_lat, "lon": stop.stop_lon}
         for stop in stops_without_parents.values()
     ])
 
@@ -24,7 +24,7 @@ def get_route():
     data = request.get_json()
 
     if not data:
-        return jsonify({"error": "Brak danych JSON w requeście"}), 400
+        return jsonify({"error": "No JSON data in request"}), 400
 
     start_stop_id = data.get('start_stop_id')
     end_stop_id = data.get('end_stop_id')
@@ -40,7 +40,7 @@ def get_route():
         try:
             datetime.datetime.strptime(date_str, '%Y%m%d')
         except ValueError:
-            return jsonify({"error": "Zły format daty, użyj YYYYMMDD"}), 400
+            return jsonify({"error": "Invalid date format, use YYYYMMDD"}), 400
 
     if not start_time_str:
         teraz = datetime.datetime.now()
@@ -51,25 +51,25 @@ def get_route():
             h, m = map(int, start_time_str.split(':'))
             start_time = h * 60 + m
         except ValueError:
-            return jsonify({"error": "Zły format start_time, użyj HH:MM"}), 400
+            return jsonify({"error": "Invalid start_time format, use HH:MM"}), 400
     
     if start_stop_id not in stops:
-        return jsonify({"error": f"Nieznana stacja startowa: {start_stop_id}"}), 404
+        return jsonify({"error": f"Unknown start station: {start_stop_id}"}), 404
     if end_stop_id not in stops:
-        return jsonify({"error": f"Nieznana stacja końcowa: {end_stop_id}"}), 404
+        return jsonify({"error": f"Unknown end station: {end_stop_id}"}), 404
 
     try:
         h, m = map(int, start_time_str.split(':'))
         start_time = h * 60 + m
     except ValueError:
-        return jsonify({"error": "Zły format start_time, użyj HH:MM"}), 400
+        return jsonify({"error": "Invalid start_time format, use HH:MM"}), 400
 
     graph = edges_to_adjacency_list(build_graph(routes, stops, trips, stop_times, calendars, calendar_dates, date_str))
 
     route = astar_time(graph, start_stop_id, end_stop_id, start_time, stops)
 
     if not route:
-        return jsonify({"error": "Nie znaleziono trasy"}), 404
+        return jsonify({"error": "No route found"}), 404
 
     return jsonify({
         "route": [asdict(edge) for edge in route],

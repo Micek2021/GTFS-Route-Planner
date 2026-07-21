@@ -10,7 +10,7 @@ body {
     flex-direction: column;
 }
 
-#naglowek {
+#header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -21,13 +21,13 @@ body {
     flex-wrap: wrap;
 }
 
-#naglowek h1 {
+#header h1 {
     font-size: 18px;
     margin: 0;
     margin-right: 12px;
 }
 
-#formularz-trasy {
+#route-form {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -36,8 +36,8 @@ body {
     margin: 0;
 }
 
-#formularz-trasy input,
-#formularz-trasy button {
+#route-form input,
+#route-form button {
     box-sizing: border-box;
     height: 34px;
     line-height: 34px;
@@ -45,12 +45,12 @@ body {
     font-size: 14px;
 }
 
-#formularz-trasy input {
+#route-form input {
     border: none;
     border-radius: 4px;
 }
 
-#formularz-trasy button {
+#route-form button {
     border: none;
     border-radius: 4px;
     background-color: #ffcc00;
@@ -59,13 +59,13 @@ body {
     padding: 0 14px; 
 }
 
-#mapa {
+#map {
     flex: 1;
     min-height: 0;
     width: 100%;
 }
 
-#wynik-trasy {
+#route-result {
     position: fixed;
     top: 70px;
     right: 16px;
@@ -80,7 +80,7 @@ body {
     z-index: 1000;
 }
 
-.wynik-data {
+.result-date {
     font-size: 13px;
     font-weight: 600;
     margin-bottom: 8px;
@@ -89,52 +89,52 @@ body {
     padding-bottom: 6px;
 }
 
-.odcinek {
+.segment {
     padding: 6px 0;
     border-bottom: 1px solid #eee;
     font-size: 14px;
     cursor: pointer;
 }
 
-.odcinek-trasa {
+.segment-route {
     font-weight: 600;
 }
 
-.odcinek-czas {
+.segment-time {
     margin-top: 2px;
     color: #555;
 }
 
-.odcinek-szczegoly {
+.segment-details {
     display: none;
     margin-top: 8px;
     padding-left: 10px;
     border-left: 2px solid #e6e6e6;
 }
 
-.odcinek.rozwiniety .odcinek-szczegoly {
+.segment.expanded .segment-details {
     display: block;
 }
 
-.odcinek-maly {
+.segment-item {
     margin-top: 6px;
     font-size: 12px;
     color: #666;
 }
 
-.odcinek-maly-trasa {
+.segment-item-route {
     font-weight: 500;
 }
 
-.odcinek-maly-czas {
+.segment-item-time {
     margin-top: 1px;
 }
 
-.odcinek:last-child {
+.segment:last-child {
     border-bottom: none;
 }
 
-.blad {
+.error {
     color: #b00020;
     font-weight: bold;
 }
