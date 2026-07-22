@@ -1,6 +1,8 @@
-# GTFS Route Planner: Dijkstra, A* & Tabu Search
+# GTFS Route Planner: Dijkstra, A\* & Tabu Search
 
 This project implements a transit route planning system based on GTFS data from Koleje Dolnośląskie. It loads schedule files from the `data/` directory, builds a time-aware graph of connections, and applies multiple search strategies to find optimal routes.
+
+The main interface is a Flask-based web application for browsing routes in the browser. A command-line interface is also available for direct use, but the README focuses on the web app.
 
 ## Overview
 
@@ -14,14 +16,44 @@ It is designed to work with real GTFS feeds and accepts either stop IDs or parti
 
 ## Project Structure
 
-- `src/main.py` - application entry point and command-line interface,
+- `src/main.py` - command-line entry point,
+- `src/app.py` - Flask web application and JSON API,
 - `src/gtfs/loader.py` - GTFS file loading,
 - `src/gtfs/graph_builder.py` - graph construction from timetable data,
 - `src/gtfs/models.py` - GTFS data models,
 - `src/algorithms/dijkstra.py` - Dijkstra-based route search,
-- `src/algorithms/astar.py` - A* search for time and transfer optimization,
+- `src/algorithms/astar.py` - A\* search for time and transfer optimization,
 - `src/algorithms/tabu_search.py` - Tabu Search variants for multi-stop routing,
 - `data/` - GTFS input files.
+
+## Web Application
+
+The web interface is implemented in Flask in `src/app.py`.
+
+It provides:
+
+- `GET /` - serves the HTML frontend,
+- `GET /api/stops` - returns the available stops for the station selector,
+- `POST /api/route` - calculates a route between two stops using A\* time optimization.
+
+The frontend uses Leaflet for map rendering and a small JavaScript client in `src/static/script.js` to call the Flask API.
+
+To run the web app:
+
+```powershell
+cd ./src
+python app.py
+```
+
+Then open the local address printed by Flask in the browser.
+
+## Screenshots
+
+The repository includes example route visualizations in `screenshots/`.
+
+![Rawicz to Legnica route](screenshots/Rawicz_Legnica_Route.png)
+
+![Rawicz to Wroclaw route](screenshots/Rawicz_Wroclaw_Route.png)
 
 ## Data Files
 
@@ -41,7 +73,9 @@ The core graph construction relies on `routes.txt`, `stops.txt`, `trips.txt`, `s
 ## Requirements
 
 - Python 3.10 or newer,
-- no external dependencies beyond the Python standard library.
+- Flask for the web application.
+
+The command-line tools use only the Python standard library, while the browser-based UI additionally requires Flask.
 
 ## How It Works
 
@@ -57,7 +91,7 @@ The core graph construction relies on `routes.txt`, `stops.txt`, `trips.txt`, `s
 
 Finds the fastest route between two stops while respecting departure times.
 
-### A*
+### A\*
 
 Supports two criteria:
 
@@ -69,34 +103,12 @@ Supports two criteria:
 Optimizes the order of visiting multiple stops. The route is evaluated as a loop:
 start -> intermediate stops -> start.
 
-## Usage
+## Command Line
 
-Run the program from the `src/` directory:
+The command-line tools are available from the `src/` directory via `python main.py --help`.
 
-```powershell
-cd c:\Users\mikol\Lista1-final\src
-python main.py --help
-```
-
-Example commands:
-
-```powershell
-python main.py dijkstra --start 1413291 --end 1413182 --time 08:00
-python main.py astar --start 1413291 --end 1413182 --criteria t --time 08:00
-python main.py astar --start 1413291 --end 1413182 --criteria p --time 08:00
-python main.py tabu_search --start 1413291 --targets "1413182;1413145;1413141" --criteria t --time 08:00
-```
-
-Available parameters:
-
-- `--start` - starting stop, either an ID or a partial name,
-- `--end` - destination stop, either an ID or a partial name,
-- `--targets` - semicolon-separated list of stops for Tabu Search,
-- `--criteria` - optimization criterion (`t` or `p`),
-- `--time` - departure time in `HH:MM` format,
-- `--date` - travel date in `YYYYMMDD` format.
-
-If `--date` is omitted, the current date is used.
+CLI arguments support start and end stops, a semicolon-separated target list for Tabu Search, the optimization criterion, departure time, and an optional travel date in `YYYYMMDD` format.
 
 ## Author
+
 Mikołaj Miedziak
